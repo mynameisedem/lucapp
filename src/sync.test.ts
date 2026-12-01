@@ -96,6 +96,24 @@ describe('two phones syncing through one file', () => {
     expect(await hers.events.where('running').equals(1).count()).toBe(1)
   })
 
+  it('shares appointments and contacts, and reads v2 files without them', async () => {
+    const { drive, mine, hers } = await pair()
+    await mine.appointments.add({ at: 10, tz: 'UTC', title: 'Pediatrician', place: 'Clinic' })
+    await hers.contacts.add({ name: 'Dr. Kiss', phone: '+36 1 234' })
+    await sync(mine, drive)
+    await sync(hers, drive)
+    await sync(mine, drive)
+    for (const db of [mine, hers]) {
+      expect((await db.appointments.toArray()).map(a => a.title)).toEqual(['Pediatrician'])
+      expect((await db.contacts.toArray()).map(c => c.name)).toEqual(['Dr. Kiss'])
+    }
+    const old = JSON.parse(drive.file!)
+    delete old.appointments; delete old.contacts; old.version = 2
+    drive.file = JSON.stringify(old)
+    await sync(mine, drive)
+    expect(JSON.parse(drive.file!).contacts).toHaveLength(1)
+  })
+
   it('rejects a foreign Drive file without touching local data', async () => {
     const db = fresh()
     await db.children.add({ name: 'Luca', birthDate: '2026-06-01' })

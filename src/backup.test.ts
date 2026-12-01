@@ -10,7 +10,7 @@ beforeEach(async () => {
 
 describe('db', () => {
   it('opens at the current schema with the indexes the app queries', () => {
-    expect(db.verno).toBe(2)
+    expect(db.verno).toBe(3)
     const idx = db.events.schema.indexes.map(i => i.name)
     expect(idx).toEqual(expect.arrayContaining(['uid', 'running', '[childId+startTime]', '[childId+type+startTime]']))
   })

@@ -1,17 +1,21 @@
-import { EVENT_META, markSyncTx, type BabyEvent, type Child, type Growth, type LucaDB, type Tombstone } from './db'
+import { EVENT_META, markSyncTx, type BabyEvent, type Appointment, type Child, type Contact, type Growth, type LucaDB, type Tombstone } from './db'
 
 type Stamped = { uid: string; updatedAt: number }
 type SyncChild = Omit<Child, 'id'> & Stamped
 type SyncEvent = Omit<BabyEvent, 'id' | 'childId' | 'running'> & Stamped & { childUid: string }
 type SyncGrowth = Omit<Growth, 'id' | 'childId'> & Stamped & { childUid: string }
+type SyncAppointment = Omit<Appointment, 'id'> & Stamped
+type SyncContact = Omit<Contact, 'id'> & Stamped
 
 /** The file shared by all phones. Rows reference children by uid, since local ids differ per phone. */
 export interface SyncDoc {
   format: 'luca-sync'
-  version: 2
+  version: 3 // v3 added appointments + contacts; older apps refuse it instead of dropping them on write
   children: SyncChild[]
   events: SyncEvent[]
   growth: SyncGrowth[]
+  appointments: SyncAppointment[]
+  contacts: SyncContact[]
   deleted: Tombstone[]
 }
 
@@ -21,10 +25,12 @@ export interface RemoteIO {
 }
 
 export async function snapshot(db: LucaDB): Promise<SyncDoc> {
-  const [children, events, growth, deleted] = await Promise.all([db.children.toArray(), db.events.toArray(), db.growth.toArray(), db.deleted.toArray()])
+  const [children, events, growth, appointments, contacts, deleted] = await Promise.all([db.children.toArray(), db.events.toArray(), db.growth.toArray(), db.appointments.toArray(), db.contacts.toArray(), db.deleted.toArray()])
   const childUid = new Map(children.map(c => [c.id!, c.uid!]))
   return {
-    format: 'luca-sync', version: 2, deleted,
+    format: 'luca-sync', version: 3, deleted,
+    appointments: appointments.map(({ id: _, ...a }) => a as SyncAppointment),
+    contacts: contacts.map(({ id: _, ...c }) => c as SyncContact),
     children: children.map(({ id: _, ...c }) => c as SyncChild),
     events: events.map(({ id: _, childId, running: __, ...e }) => ({ ...e, childUid: childUid.get(childId)! }) as SyncEvent),
     growth: growth.map(({ id: _, childId, ...g }) => ({ ...g, childUid: childUid.get(childId)! }) as SyncGrowth),
@@ -41,8 +47,10 @@ export function merge(a: SyncDoc, b: SyncDoc): SyncDoc {
     return [...out.values()].filter(r => !(deleted.get(r.uid)! >= r.updatedAt))
   }
   return {
-    format: 'luca-sync', version: 2,
+    format: 'luca-sync', version: 3,
     children: pick(a.children, b.children),
+    appointments: pick(a.appointments, b.appointments),
+    contacts: pick(a.contacts, b.contacts),
     events: pick(a.events, b.events),
     growth: pick(a.growth, b.growth),
     deleted: [...deleted].map(([uid, deletedAt]) => ({ uid, deletedAt })),
@@ -54,9 +62,12 @@ export function parseDoc(data: unknown): SyncDoc {
   const d = data as SyncDoc
   const arrays = ['children', 'events', 'growth', 'deleted'] as const
   if (d?.format !== 'luca-sync' || !arrays.every(k => Array.isArray(d[k]))) throw new Error('Drive file is not Luca sync data')
-  if (d.version > 2) throw new Error('Drive data is from a newer app version; update the app first')
+  if (d.version > 3) throw new Error('Drive data is from a newer app version; update the app first')
+  d.appointments ??= [] // v2 files
+  d.contacts ??= []
   const stamped = (r: Stamped) => typeof r?.uid === 'string' && typeof r.updatedAt === 'number'
-  if (!d.children.every(stamped) || !d.growth.every(stamped)) throw new Error('Drive file contains invalid rows')
+  if (![d.children, d.growth, d.contacts].every(rows => Array.isArray(rows) && rows.every(stamped))) throw new Error('Drive file contains invalid rows')
+  if (!Array.isArray(d.appointments) || !d.appointments.every(a => stamped(a) && typeof a.at === 'number')) throw new Error('Drive file contains invalid rows')
   for (const e of d.events)
     if (!stamped(e) || typeof e.startTime !== 'number' || !(e.type in EVENT_META) || typeof e.payload !== 'object' || typeof e.childUid !== 'string')
       throw new Error('Drive file contains an invalid event')
@@ -68,7 +79,7 @@ export function parseDoc(data: unknown): SyncDoc {
  * network request was in flight: a row is replaced only by a strictly newer version.
  */
 export async function apply(db: LucaDB, doc: SyncDoc) {
-  await db.transaction('rw', [db.children, db.events, db.growth, db.deleted], async tx => {
+  await db.transaction('rw', [db.children, db.events, db.growth, db.appointments, db.contacts, db.deleted], async tx => {
     markSyncTx(tx)
     const tomb = new Map(doc.deleted.map(t => [t.uid, t.deletedAt]))
     await db.deleted.bulkPut(doc.deleted)
@@ -87,6 +98,8 @@ export async function apply(db: LucaDB, doc: SyncDoc) {
     }
 
     await upsert(db.children, doc.children, (c: SyncChild) => c)
+    await upsert(db.appointments, doc.appointments, (a: SyncAppointment) => a)
+    await upsert(db.contacts, doc.contacts, (c: SyncContact) => c)
     const childId = new Map((await db.children.toArray()).map(c => [c.uid!, c.id!]))
     await upsert(db.events, doc.events, ({ childUid, ...e }: SyncEvent) => {
       if (!childId.has(childUid)) return null

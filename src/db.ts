@@ -34,6 +34,9 @@ export type BabyEvent = { [T in EventType]: EventOf<T> }[EventType]
 // surveys/vaccines: védőnő questionnaire answers and vaccination dates; kept on the child row so it syncs with no schema change.
 export interface Child { id?: number; uid?: string; updatedAt?: number; name: string; birthDate: string /* yyyy-MM-dd */; surveys?: Record<number, (Answer | null)[]>; vaccines?: Record<string, string /* dose id → date given */>; vaccineAppts?: Record<string, string /* plan month → yyyy-MM-ddTHH:mm */> }
 export interface Growth { id?: number; uid?: string; updatedAt?: number; childId: number; date: string; weightGrams?: number; lengthMm?: number; headMm?: number }
+// Family-wide (no childId), synced like growth.
+export interface Appointment { id?: number; uid?: string; updatedAt?: number; at: number /* UTC epoch ms */; tz: string; title: string; place?: string; notes?: string }
+export interface Contact { id?: number; uid?: string; updatedAt?: number; name: string; title?: string; phone?: string; email?: string; address?: string; hours?: string }
 export interface Tombstone { uid: string; deletedAt: number }
 export interface Setting { key: string; value: unknown }
 
@@ -67,6 +70,8 @@ export class LucaDB extends Dexie {
   growth!: EntityTable<Growth, 'id'>
   settings!: EntityTable<Setting, 'key'>
   deleted!: EntityTable<Tombstone, 'uid'>
+  appointments!: EntityTable<Appointment, 'id'>
+  contacts!: EntityTable<Contact, 'id'>
 
   constructor(name = 'luca') {
     super(name)
@@ -87,10 +92,14 @@ export class LucaDB extends Dexie {
       return Promise.all(['children', 'events', 'growth'].map(t =>
         tx.table(t).toCollection().modify(r => { r.uid = crypto.randomUUID(); r.updatedAt ??= 0 })))
     })
+    this.version(3).stores({
+      appointments: '++id, &uid, at',
+      contacts: '++id, &uid, name',
+    })
 
     // Every local write stamps uid/updatedAt and logs deletes, so Drive sync can merge by uid.
     // Sync's own transactions are marked and skipped, so merged rows keep their original stamps.
-    for (const table of [this.children, this.events, this.growth] as Table<{ uid?: string; updatedAt?: number }>[]) {
+    for (const table of [this.children, this.events, this.growth, this.appointments, this.contacts] as Table<{ uid?: string; updatedAt?: number }>[]) {
       table.hook('creating', (_key, obj, tx) => {
         if (isSyncTx(tx)) return
         obj.uid ??= crypto.randomUUID()

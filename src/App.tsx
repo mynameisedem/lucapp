@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Child } from './db'
 import { SettingsProvider, setSetting, type Settings } from './settings'
-import { Home } from './screens/Home'
+import { Home, HomeActions } from './screens/Home'
 import { Timeline } from './screens/Timeline'
 import { EventEditor } from './screens/EventEditor'
 import { Stats } from './screens/Stats'
@@ -13,6 +13,7 @@ import { useSyncStatus } from './drive'
 import { Quick } from './screens/Quick'
 import { Surveys } from './screens/Surveys'
 import { Vaccines } from './screens/Vaccines'
+import { Appointments, Contacts } from './screens/Records'
 
 export const go = (path: string) => { location.hash = '#' + path }
 
@@ -42,6 +43,7 @@ function Shell({ s }: { s: Settings }) {
   const route = useRoute()
   const [toast, setToast] = useState<Toast | null>(null)
   const [unlocked, setUnlocked] = useState(false)
+  const [menu, setMenu] = useState(false)
   const children = useLiveQuery(() => db.children.toArray())
 
   useEffect(() => {
@@ -72,6 +74,8 @@ function Shell({ s }: { s: Settings }) {
     case 'settings': page = <SettingsScreen kids={children} />; break
     case 'vaccines': page = <Vaccines />; break
     case 'surveys': page = <Surveys month={args[0]} />; break
+    case 'appointments': page = <Appointments />; break
+    case 'contacts': page = <Contacts />; break
     case 'quick': page = <Quick what={args[0]} />; break
     default: page = <Home kids={children} />
   }
@@ -80,6 +84,10 @@ function Shell({ s }: { s: Settings }) {
     <ChildCtx.Provider value={child}>
       <ToastCtx.Provider value={setToast}>
         <WakeLock enabled={s.wakeLock} childId={child.id!} />
+        <header className="topbar">
+          <button className="icon-btn" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(true)}>☰</button>
+          {!screen && <HomeActions />}
+        </header>
         <main className="page">{page}</main>
         {toast && (
           <div className="toast" role="status">
@@ -87,9 +95,10 @@ function Shell({ s }: { s: Settings }) {
             {toast.undo && <button onClick={() => { toast.undo!(); setToast(null) }}>Undo</button>}
           </div>
         )}
-        <nav className="tabs" aria-label="Main">
-          {[['', '🏠', 'Home'], ['timeline', '📅', 'Timeline'], ['stats', '📊', 'Stats'], ['growth', '📈', 'Growth'], ['surveys', '📝', 'Forms'], ['vaccines', '💉', 'Vaccines'], ['settings', '⚙️', 'More']].map(([p, icon, label]) => (
-            <a key={p} href={'#/' + p} aria-current={(screen ?? '') === p ? 'page' : undefined}>
+        <div className={menu ? 'scrim open' : 'scrim'} onClick={() => setMenu(false)} />
+        <nav className={menu ? 'drawer open' : 'drawer'} aria-label="Main" aria-hidden={!menu} inert={!menu}>
+          {[['', '🏠', 'Home'], ['timeline', '📅', 'Timeline'], ['stats', '📊', 'Stats'], ['growth', '📈', 'Growth'], ['appointments', '🗓️', 'Appointments'], ['contacts', '📇', 'Contacts'], ['surveys', '📝', 'Forms'], ['vaccines', '💉', 'Vaccines'], ['settings', '⚙️', 'Settings']].map(([p, icon, label]) => (
+            <a key={p} href={'#/' + p} aria-current={(screen ?? '') === p ? 'page' : undefined} onClick={() => setMenu(false)}>
               <span aria-hidden>{icon}</span>{label}
             </a>
           ))}

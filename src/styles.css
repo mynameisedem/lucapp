@@ -1,6 +1,8 @@
 :root {
   --bg: #f6f4fb; --fg: #1d1a2e; --muted: #5c5874; --card: #fff; --line: #dcd8ea;
   --accent: #4c40a0; --accent-fg: #fff; --danger: #c62828; --warn: #fff1d6;
+  --ev-sleep: #6c63d9; --ev-breast: #e0679a; --ev-bottle: #f0a03c; --ev-solids: #7cb342;
+  --ev-diaper: #26a69a; --ev-pump: #ab47bc; --ev-med: #ef5350; --ev-activity: #42a5f5;
   color-scheme: light;
   font: 1.0625rem/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
@@ -9,6 +11,25 @@
   --accent: #9d93ff; --accent-fg: #13111f; --danger: #ff8a80; --warn: #3d3218;
   color-scheme: dark;
 }
+/* Styles (Settings → Style): each has a light and a dark variant; dark selectors are compound so they win. */
+[data-palette='girl'] { --bg: #fbf3f5; --fg: #2e1a24; --muted: #7a5966; --card: #fff; --line: #f0d6df; --accent: #b8507a; --accent-fg: #fff; }
+[data-palette='girl'][data-theme='dark'] { --bg: #1e1418; --fg: #f6e9ee; --muted: #c3a2b0; --card: #2b1d23; --line: #4a3039; --accent: #f08cb4; --accent-fg: #1e1418; }
+[data-palette='boy'] { --bg: #f1f6fb; --fg: #14223a; --muted: #55657e; --card: #fff; --line: #d3e0ee; --accent: #2b5fa8; --accent-fg: #fff; }
+[data-palette='boy'][data-theme='dark'] { --bg: #0f1622; --fg: #e6eef8; --muted: #9fb1c8; --card: #18222f; --line: #2c3a4d; --accent: #7fb0f0; --accent-fg: #0f1622; }
+[data-palette='minimal'] {
+  --bg: #fafafa; --fg: #111; --muted: #6b6b6b; --card: #fff; --line: #e4e4e4; --accent: #111; --accent-fg: #fff;
+  --ev-sleep: #7d7d95; --ev-breast: #a8899a; --ev-bottle: #a89a80; --ev-solids: #8a9a80;
+  --ev-diaper: #7f9a96; --ev-pump: #94889e; --ev-med: #a88080; --ev-activity: #8094a8;
+}
+[data-palette='minimal'][data-theme='dark'] { --bg: #0e0e0e; --fg: #f2f2f2; --muted: #9a9a9a; --card: #1a1a1a; --line: #2e2e2e; --accent: #f2f2f2; --accent-fg: #0e0e0e; }
+[data-palette='minimal'] .big-btn, [data-palette='minimal'] .timer { border-width: 1px; }
+[data-palette='beige'] {
+  --bg: #f4eee4; --fg: #3b3229; --muted: #7d7064; --card: #fbf8f2; --line: #e3d8c8; --accent: #9c6b54; --accent-fg: #fff;
+  --ev-sleep: #8c8fa8; --ev-breast: #c48a76; --ev-bottle: #c9a45c; --ev-solids: #9aa58a;
+  --ev-diaper: #8fa39b; --ev-pump: #a8909a; --ev-med: #b5735e; --ev-activity: #a89a7c;
+}
+[data-palette='beige'][data-theme='dark'] { --bg: #1f1a15; --fg: #efe6da; --muted: #b3a594; --card: #2a241d; --line: #40372d; --accent: #d4a088; --accent-fg: #1f1a15; }
+
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); -webkit-tap-highlight-color: transparent; }
 a { color: var(--accent); }

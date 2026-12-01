@@ -12,7 +12,7 @@ export function Bars({ data, label, fmt, color }: { data: { x: string; y: number
         {data.map((d, i) => (
           <g key={i} onClick={() => setSel(sel === i ? undefined : i)}>
             <rect x={i * w} width={w} y={0} height={40} fill="transparent" />
-            <rect x={i * w + w * 0.15} width={w * 0.7} y={40 - (d.y / max) * 38} height={(d.y / max) * 38} fill={color} rx={0.5} opacity={sel === undefined || sel === i ? 1 : 0.4} />
+            <rect x={i * w + w * 0.15} width={w * 0.7} y={40 - (d.y / max) * 38} height={(d.y / max) * 38} style={{ fill: color }} rx={0.5} opacity={sel === undefined || sel === i ? 1 : 0.4} />
           </g>
         ))}
       </svg>
@@ -31,8 +31,8 @@ export function Line({ points, label, unit, color }: { points: { x: number; y: n
     <figure className="chart">
       <figcaption>{label} ({unit})</figcaption>
       <svg viewBox="0 0 100 40" role="img" aria-label={`${label}: ${points.map(p => p.y + ' ' + unit).join(', ')}`}>
-        <polyline fill="none" stroke={color} strokeWidth={0.8} points={points.map(p => `${px(p.x)},${py(p.y)}`).join(' ')} />
-        {points.map((p, i) => <circle key={i} cx={px(p.x)} cy={py(p.y)} r={1.2} fill={color} />)}
+        <polyline fill="none" style={{ stroke: color }} strokeWidth={0.8} points={points.map(p => `${px(p.x)},${py(p.y)}`).join(' ')} />
+        {points.map((p, i) => <circle key={i} cx={px(p.x)} cy={py(p.y)} r={1.2} style={{ fill: color }} />)}
       </svg>
       <div className="axis"><span>{y0} {unit}</span><span>{y1} {unit}</span></div>
     </figure>

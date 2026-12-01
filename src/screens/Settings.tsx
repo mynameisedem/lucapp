@@ -49,6 +49,7 @@ export function SettingsScreen({ kids }: { kids: Child[] }) {
       {select('units', 'Units', [['metric', 'Metric (ml, g, cm)'], ['imperial', 'Imperial (oz, lb, in)']])}
       {select('clock', 'Time format', [['24', '24-hour'], ['12', '12-hour']])}
       {select('theme', 'Theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']])}
+      {select('palette', 'Style', [['default', 'Default'], ['girl', 'Girl'], ['boy', 'Boy'], ['minimal', 'Minimal'], ['beige', 'Sad beige baby']])}
 
       <h2>Logging</h2>
       {select('feedDefault', 'Default feeding', [['BREAST', 'Breastfeeding'], ['BOTTLE', 'Bottle']])}

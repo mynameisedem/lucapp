@@ -42,15 +42,16 @@ export interface Setting { key: string; value: unknown }
 
 export const TIMED: EventType[] = ['SLEEP', 'BREAST', 'PUMP']
 
+// Colors are CSS variables so the Style setting can retint them (styles.css).
 export const EVENT_META: Record<EventType, { label: string; icon: string; color: string }> = {
-  SLEEP: { label: 'Sleep', icon: '🌙', color: '#6c63d9' },
-  BREAST: { label: 'Breastfeed', icon: '🤱', color: '#e0679a' },
-  BOTTLE: { label: 'Bottle', icon: '🍼', color: '#f0a03c' },
-  SOLIDS: { label: 'Solids', icon: '🥣', color: '#7cb342' },
-  DIAPER: { label: 'Diaper', icon: '🧷', color: '#26a69a' },
-  PUMP: { label: 'Pumping', icon: '🫙', color: '#ab47bc' },
-  MED: { label: 'Medication', icon: '💊', color: '#ef5350' },
-  ACTIVITY: { label: 'Activity', icon: '🧸', color: '#42a5f5' },
+  SLEEP: { label: 'Sleep', icon: '🌙', color: 'var(--ev-sleep)' },
+  BREAST: { label: 'Breastfeed', icon: '🤱', color: 'var(--ev-breast)' },
+  BOTTLE: { label: 'Bottle', icon: '🍼', color: 'var(--ev-bottle)' },
+  SOLIDS: { label: 'Solids', icon: '🥣', color: 'var(--ev-solids)' },
+  DIAPER: { label: 'Diaper', icon: '🧷', color: 'var(--ev-diaper)' },
+  PUMP: { label: 'Pumping', icon: '🫙', color: 'var(--ev-pump)' },
+  MED: { label: 'Medication', icon: '💊', color: 'var(--ev-med)' },
+  ACTIVITY: { label: 'Activity', icon: '🧸', color: 'var(--ev-activity)' },
 }
 
 export const defaultPayload = <T extends EventType>(type: T): Payloads[T] => ({

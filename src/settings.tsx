@@ -6,6 +6,7 @@ export const DEFAULTS = {
   units: 'metric' as 'metric' | 'imperial',
   clock: '24' as '12' | '24',
   theme: 'auto' as 'light' | 'dark' | 'auto',
+  palette: 'default' as 'default' | 'girl' | 'boy' | 'minimal' | 'beige',
   feedDefault: 'BREAST' as 'BREAST' | 'BOTTLE',
   bottleStepMl: 5,
   wakeLock: true,

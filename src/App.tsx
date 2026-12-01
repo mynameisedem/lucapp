@@ -50,6 +50,8 @@ function Shell({ s }: { s: Settings }) {
     const dark = s.theme === 'dark' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     document.documentElement.dataset.palette = s.palette
+    // Android tints the status + navigation bars from theme-color; match the style's background.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())
   }, [s.theme, s.palette])
 
   useEffect(() => {

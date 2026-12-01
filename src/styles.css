@@ -90,7 +90,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .chart svg { width: 100%; height: 8rem; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; }
 .axis { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); }
 
-/* Top bar: hamburger left; on Home sync cloud + gear right. Drawer slides in from the right. */
+/* Top bar: hamburger left; on Home sync cloud right. Drawer slides in from the left. */
 .topbar { display: flex; align-items: center; gap: .25rem; max-width: 40rem; margin: 0 auto; padding: calc(.5rem + env(safe-area-inset-top)) .5rem 0; }
 .topbar > :first-child { margin-right: auto; }
 .icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 3rem; min-height: 3rem; padding: 0; border: 0; background: none; font-size: 1.5rem; text-decoration: none; color: var(--fg); }
@@ -100,11 +100,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .scrim { position: fixed; inset: 0; background: #0006; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
 .scrim.open { opacity: 1; pointer-events: auto; }
 .drawer {
-  position: fixed; top: 0; right: 0; bottom: 0; width: min(18rem, 80vw); z-index: 11; overflow-y: auto;
-  background: var(--card); border-left: 1px solid var(--line); padding: calc(1rem + env(safe-area-inset-top)) 0 1rem;
-  transform: translateX(100%); transition: transform .2s ease-out;
+  position: fixed; top: 0; left: 0; bottom: 0; width: min(18rem, 80vw); z-index: 11; overflow-y: auto;
+  background: var(--card); border-right: 1px solid var(--line); padding: calc(1rem + env(safe-area-inset-top)) 0 1rem;
+  transform: translateX(-100%); transition: transform .2s ease-out;
 }
-.drawer.open { transform: none; box-shadow: -4px 0 16px #0004; }
+.drawer.open { transform: none; box-shadow: 4px 0 16px #0004; }
 .drawer a { display: flex; gap: .9rem; align-items: center; min-height: 3.25rem; padding: 0 1.25rem; color: var(--fg); text-decoration: none; font-size: 1.05rem; }
 .drawer a span { font-size: 1.3rem; width: 1.6rem; text-align: center; }
 .drawer a[aria-current='page'] { color: var(--accent); font-weight: 700; background: color-mix(in srgb, var(--accent) 10%, var(--card)); }

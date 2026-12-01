@@ -133,18 +133,15 @@ export function Home({ kids }: { kids: Child[] }) {
   )
 }
 
-/** Top-right of Home: sync cloud (green synced, grey syncing/off, red error) and the Settings gear. */
+/** Top-right of Home: sync cloud (green synced, grey syncing/off, red error). */
 export function HomeActions() {
   const st = useSyncStatus()
   const state = !st.signedIn ? 'off' : st.syncing ? 'syncing' : st.error ? 'error' : st.lastSync ? 'ok' : 'off'
   const label = !st.signedIn ? 'Sync off' : st.syncing ? 'Syncing' : st.error || 'Synced – sync now'
   return (
-    <>
-      <button className={`icon-btn cloud ${state}`} aria-label={label} title={label} onClick={() => st.signedIn ? syncNow() : go('/settings')}>
-        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden><path fill="currentColor" d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z" /></svg>
-      </button>
-      <a className="icon-btn" href="#/settings" aria-label="Settings">⚙️</a>
-    </>
+    <button className={`icon-btn cloud ${state}`} aria-label={label} title={label} onClick={() => st.signedIn ? syncNow() : go('/settings')}>
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden><path fill="currentColor" d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z" /></svg>
+    </button>
   )
 }
 

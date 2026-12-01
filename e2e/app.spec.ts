@@ -170,3 +170,29 @@ test('appointments and contacts: add via +, expand, edit, delete', async ({ page
   await expect(page.getByText('Dr. Kiss')).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('appointment within 24h shows on Home and as a notification', async ({ page }) => {
+  // Headless Chromium keeps Notification.permission 'denied' even when granted, so stub permission + showNotification.
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' })
+    const shown: string[] = JSON.parse(sessionStorage.shown ?? '[]')
+    ServiceWorkerRegistration.prototype.showNotification = async (_t: string, o?: NotificationOptions) => { shown.push(o!.body!); sessionStorage.shown = JSON.stringify(shown) }
+  })
+  await page.clock.setFixedTime(new Date('2026-12-02T12:00'))
+  await setup(page)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.goto('/#/appointments')
+  for (const [at, title] of [['2026-12-03T10:30', 'Pediatrician'], ['2026-12-05T09:00', 'Later']]) {
+    await page.getByRole('button', { name: 'New appointment' }).click()
+    await page.getByLabel('Time').fill(at)
+    await page.getByLabel('Title').fill(title)
+    await page.getByRole('button', { name: 'Save' }).click()
+  }
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: '📅 Holnap 10:30: Pediatrician' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Later/ })).toBeHidden()
+  await expect.poll(() => page.evaluate(() => JSON.parse(sessionStorage.shown ?? '[]'))).toEqual(['Holnap 10:30: Pediatrician'])
+  await page.reload() // already notified: not again
+  await expect(page.getByRole('link', { name: /Pediatrician/ })).toBeVisible()
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.shown))).toEqual(['Holnap 10:30: Pediatrician'])
+})

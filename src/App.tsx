@@ -13,7 +13,7 @@ import { useSyncStatus } from './drive'
 import { Quick } from './screens/Quick'
 import { Surveys } from './screens/Surveys'
 import { Vaccines } from './screens/Vaccines'
-import { Appointments, Contacts } from './screens/Records'
+import { ApptNotifier, Appointments, Contacts } from './screens/Records'
 
 export const go = (path: string) => { location.hash = '#' + path }
 
@@ -49,7 +49,8 @@ function Shell({ s }: { s: Settings }) {
   useEffect(() => {
     const dark = s.theme === 'dark' || (s.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  }, [s.theme])
+    document.documentElement.dataset.palette = s.palette
+  }, [s.theme, s.palette])
 
   useEffect(() => {
     if (!toast) return
@@ -84,6 +85,7 @@ function Shell({ s }: { s: Settings }) {
     <ChildCtx.Provider value={child}>
       <ToastCtx.Provider value={setToast}>
         <WakeLock enabled={s.wakeLock} childId={child.id!} />
+        <ApptNotifier />
         <header className="topbar">
           <button className="icon-btn" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(true)}>☰</button>
           {!screen && <HomeActions />}

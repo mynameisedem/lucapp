@@ -28,7 +28,7 @@ export default defineConfig({
     csp,
     VitePWA({
       registerType: 'autoUpdate',
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'], importScripts: ['sw-notify.js'] },
       manifest: {
         name: 'Luca – baby log',
         short_name: 'Luca',

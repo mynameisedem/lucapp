@@ -8,7 +8,7 @@ const API = 'https://www.googleapis.com'
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 
 // Per-phone credentials live in localStorage; they're not app data and must not be synced or backed up.
-const store = {
+export const store = {
   get: (k: string) => { try { return localStorage.getItem('luca.' + k) } catch { return null } },
   set: (k: string, v: string | null) => { try { v === null ? localStorage.removeItem('luca.' + k) : localStorage.setItem('luca.' + k, v) } catch { /* private mode */ } },
 }

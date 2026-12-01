@@ -1,20 +1,23 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { format } from 'date-fns'
+import { format, isToday } from 'date-fns'
 import type { EntityTable } from 'dexie'
 import { db, tz, type Appointment, type Contact } from '../db'
 import { useToast } from '../App'
 import { useSettings } from '../settings'
 import { fmtTime, fromLocalInput, toLocalInput } from '../format'
+import { store } from '../drive'
+import { useNow } from '../hooks'
+import type { Settings } from '../settings'
 
 type Field = { key: string; label: string; type?: 'text' | 'tel' | 'email' | 'datetime-local' | 'textarea'; required?: boolean }
 type Form = Record<string, string>
 
 /** Expandable list + floating add button + form, shared by Appointments and Contacts. */
-function Records<T extends { id?: number }>({ title, noun, table, rows, fields, toForm, fromForm, summary, detail }: {
+function Records<T extends { id?: number }>({ title, noun, table, rows, fields, toForm, fromForm, summary, detail, onSave }: {
   title: string; noun: string; table: EntityTable<T, 'id'>; rows: T[] | undefined; fields: Field[]
   toForm: (r: T) => Form; fromForm: (f: Form) => Omit<T, 'id'>
-  summary: (r: T) => ReactNode; detail: (r: T) => ReactNode
+  summary: (r: T) => ReactNode; detail: (r: T) => ReactNode; onSave?: () => void
 }) {
   const toast = useToast()
   const [open, setOpen] = useState<number>()
@@ -23,6 +26,7 @@ function Records<T extends { id?: number }>({ title, noun, table, rows, fields, 
 
   const start = (r: T | 'new') => { setEdit(r); setForm(r === 'new' ? {} : toForm(r)); scrollTo({ top: 0 }) }
   const save = async () => {
+    onSave?.()
     const row = fromForm(form) as T
     if (edit === 'new') await table.add(row)
     else await table.update(edit!.id! as never, row as never)
@@ -91,6 +95,7 @@ export function Appointments() {
       { key: 'place', label: 'Place' },
       { key: 'notes', label: 'Notes', type: 'textarea' },
     ]}
+    onSave={() => { if (typeof Notification !== 'undefined' && Notification.permission === 'default') Notification.requestPermission() }}
     toForm={a => ({ at: toLocalInput(a.at), title: a.title, place: a.place ?? '', notes: a.notes ?? '' })}
     fromForm={f => ({ at: fromLocalInput(f.at), tz: tz(), title: f.title.trim(), place: opt(f.place), notes: opt(f.notes) })}
     summary={a => <>
@@ -126,4 +131,38 @@ export function Contacts() {
       {c.hours ? <p className="pre"><strong>Office hours</strong><br />{c.hours}</p> : <p className="muted">No office hours</p>}
     </>}
   />
+}
+
+const DAY = 86_400_000
+
+/** Appointments starting within the next 24 hours. */
+export function useSoonAppointments(now: number) {
+  const rows = useLiveQuery(() => db.appointments.where('at').above(Date.now()).limit(20).toArray(), [Math.floor(now / 60_000)]) ?? []
+  return rows.filter(a => a.at > now && a.at <= now + DAY)
+}
+
+export const apptReminder = (a: Appointment, s: Pick<Settings, 'clock'>) =>
+  `${isToday(a.at) ? 'Ma' : 'Holnap'} ${fmtTime(a.at, s)}: ${a.title}${a.place ? ` · ${a.place}` : ''}`
+
+/**
+ * Shows a system notification once per appointment (and time) when it comes within 24h.
+ * shortcut: runs only while the app is open or resumed (no push server allowed); upgrade to Periodic Background Sync if that's not enough.
+ */
+export function ApptNotifier() {
+  const s = useSettings()
+  const soon = useSoonAppointments(useNow(60_000))
+  useEffect(() => {
+    if (!soon.length || typeof Notification === 'undefined' || Notification.permission !== 'granted') return
+    const done: string[] = JSON.parse(store.get('notifiedAppts') ?? '[]')
+    const fresh = soon.filter(a => !done.includes(`${a.uid}@${a.at}`))
+    if (!fresh.length) return
+    navigator.serviceWorker?.getRegistration().then(reg => {
+      if (!reg) return // dev build: no service worker, and Android can't notify without one
+      for (const a of fresh) reg.showNotification('Luca – időpont', { body: apptReminder(a, s), tag: a.uid, icon: 'icon-192.png', data: { url: '#/appointments' } })
+      // keep only keys of still-upcoming appointments
+      const live = new Set(soon.map(a => `${a.uid}@${a.at}`))
+      store.set('notifiedAppts', JSON.stringify([...done.filter(k => live.has(k)), ...fresh.map(a => `${a.uid}@${a.at}`)]))
+    })
+  }, [soon.map(a => `${a.uid}@${a.at}`).join(), s])
+  return null
 }

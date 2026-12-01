@@ -8,6 +8,7 @@ import { useNow } from '../hooks'
 import { suggestNap } from '../logic'
 import { describe } from './Timeline'
 import { syncNow, useSyncStatus } from '../drive'
+import { apptReminder, useSoonAppointments } from './Records'
 import { answeredCount, dueSurvey } from '../surveys'
 import { isToday } from 'date-fns'
 import { fmtDate, vaccineDue, vaccineReminder } from '../vaccines'
@@ -57,6 +58,7 @@ export function Home({ kids }: { kids: Child[] }) {
 
   const survey = dueSurvey(child.birthDate, now)
   const vaccine = vaccineReminder(child, now)
+  const soonAppts = useSoonAppointments(now)
   const nap = suggestNap(recent.filter(e => e.type === 'SLEEP'), child, now)
   const breast = <>
     <Big type="BREAST" label={s.feedDefault === 'BREAST' ? 'Feed' : 'Breastfeed'} active={!!runningOf('BREAST')} onClick={() => toggle('BREAST')} />
@@ -100,6 +102,8 @@ export function Home({ kids }: { kids: Child[] }) {
           <small>wake window ~{nap.windowMin} min ({nap.basis === 'own' ? 'from recent days' : 'typical for age'})</small>
         </div>
       )}
+
+      {soonAppts.map(a => <p key={a.id}><a href="#/appointments">📅 {apptReminder(a, s)}</a></p>)}
 
       {survey && answeredCount(child.surveys?.[survey.month]) < survey.questions.length && (
         <p><a href={`#/surveys/${survey.month}`}>📝 Védőnői kérdőív esedékes: {survey.title}</a></p>

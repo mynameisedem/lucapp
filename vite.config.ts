@@ -36,8 +36,9 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
-        background_color: '#1b1830',
-        theme_color: '#4c40a0',
+        // No theme/background color: Android keeps its own system bar colors (the plugin would inject #42b883 otherwise).
+        theme_color: undefined,
+        background_color: undefined,
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
